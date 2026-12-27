@@ -392,6 +392,11 @@ The server, and the `:remote` image's setup mode, set these headers:
 - Debian security fixes applied in every release build (`apt-get upgrade`)
 - Graceful shutdown: SIGTERM handler drains in-flight requests (10s
   timeout) before exiting
+- No Linux capabilities on local installs: the CLI, the local Compose file
+  and the guide's `docker run` command start the `:latest` container with
+  `--cap-drop ALL` and `no-new-privileges`. The `:remote` image keeps
+  Docker's default set, because its init chain starts as root to apply
+  `PUID`/`PGID`
 - Loopback by default on local installs: the CLI, the local Compose file and
   the MCP Registry entry publish the server's port on the host's loopback
   address only. Remote installs publish it on every address until their owner
@@ -605,8 +610,13 @@ accepts a sign-in already made whether the setting is `true` or `false`.
   points to. Reads follow a visible symlink, and writes, moves and deletes
   follow a visible folder symlink, even into `.obsidian/`, into a protected
   folder or outside the vault. Creating a symlink requires direct filesystem
-  access — no tool can create one or change what it points to, and anyone
-  with that access can already read and write those files.
+  access — no tool can create one or change what it points to. A link
+  resolves inside the container, so one that arrives with a vault from
+  someone else (a zip archive, a git repository) can point a signed-in
+  client at the container's own files: `/proc/self/environ` holds
+  `MCP_AUTH_TOKEN`, and `/data` holds the search index and the OAuth
+  database. Check such a vault for links before serving it
+  (`find <vault> -type l`).
 - `filterValidSymlinks()` excludes broken symlinks and symlinks to
   non-file targets from directory listings before indexing or tool output
 - Bounded concurrency (16) prevents resource exhaustion on large

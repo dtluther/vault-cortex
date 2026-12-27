@@ -127,16 +127,19 @@ Vault Cortex can run in three modes during development:
 The fastest feedback loop — runs the MCP server directly with hot reload:
 
 ```bash
-mkdir -p .data && PUBLIC_URL=http://localhost:8000 MCP_AUTH_TOKEN=local-dev-token VAULT_PATH=~/your-vault INDEX_DB_PATH=.data/index.db npm run dev:mcp
+export MCP_AUTH_TOKEN="$(openssl rand -hex 32)" && echo "$MCP_AUTH_TOKEN"
+mkdir -p .data && PUBLIC_URL=http://localhost:8000 VAULT_PATH=~/your-vault INDEX_DB_PATH=.data/index.db npm run dev:mcp
 ```
 
 ### Docker (local)
 
 Runs the MCP server in Docker from the Dockerfile's `local` target, with no
 Lightsail and no Obsidian Sync. `docker-compose.local.yml` mounts `~/Vault`
-read-only, so write tools fail until you change that mount:
+read-only, so write tools fail until you change that mount. It reads
+`MCP_AUTH_TOKEN` from your shell and refuses to start without one:
 
 ```bash
+export MCP_AUTH_TOKEN="$(openssl rand -hex 32)" && echo "$MCP_AUTH_TOKEN"
 npm run dev:docker
 ```
 
@@ -146,14 +149,15 @@ Interactive browser UI for testing all tools:
 
 ```bash
 # Terminal 1 — start the server
-mkdir -p .data && PUBLIC_URL=http://localhost:8000 MCP_AUTH_TOKEN=local-dev-token VAULT_PATH=~/your-vault INDEX_DB_PATH=.data/index.db npm run dev:mcp
+export MCP_AUTH_TOKEN="$(openssl rand -hex 32)" && echo "$MCP_AUTH_TOKEN"
+mkdir -p .data && PUBLIC_URL=http://localhost:8000 VAULT_PATH=~/your-vault INDEX_DB_PATH=.data/index.db npm run dev:mcp
 
 # Terminal 2 — launch the inspector
 npx @modelcontextprotocol/inspector
 ```
 
-In the Inspector, enter `http://localhost:8000/mcp` as the URL and
-`local-dev-token` as the Bearer token.
+In the Inspector, enter `http://localhost:8000/mcp` as the URL and the token
+the first command printed as the Bearer token.
 
 ## Agent command setup
 

@@ -21,6 +21,10 @@ services:
     # here, and the INSTANCE_NAME fallback covers them.
     container_name: ${COMPOSE_PROJECT_NAME:-${INSTANCE_NAME:-vault-cortex}}
     restart: unless-stopped
+    # The server runs as a non-root user and needs no Linux capability, so the
+    # container gets none and its processes can never gain one.
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
     environment:
       PORT: "8000"
       HOST: "0.0.0.0"

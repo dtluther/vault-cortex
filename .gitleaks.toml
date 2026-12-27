@@ -2,7 +2,7 @@
 useDefault = true
 
 [[allowlists]]
-description = "Known non-secrets. local-dev-token: the documented placeholder in the local-dev quickstarts (README, CONTRIBUTING, docker-compose.local.yml). The three hex strings: key-hash test vectors in src/vault-mcp/setup/__tests__/ — the Sync client's derivation output for made-up inputs, pinned so the derivation can be tested against the CLI."
+description = "Known non-secrets. local-dev-token: a made-up token in test files. The three hex strings: key-hash test vectors in src/vault-mcp/setup/__tests__/ — the Sync client's derivation output for made-up inputs, pinned so the derivation can be tested against the CLI."
 regexTarget = "match"
 regexes = [
   '''local-dev-token''',

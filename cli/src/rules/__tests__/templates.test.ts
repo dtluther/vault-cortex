@@ -220,6 +220,29 @@ describe("port publishing in the compose templates", () => {
   })
 })
 
+describe("container privileges in the local compose files", () => {
+  it.each([
+    { composePath: "deploy/local/docker-compose.yml" },
+    { composePath: "docker-compose.local.yml" },
+  ])("$composePath drops every capability and forbids gaining one", ({ composePath }) => {
+    const composeFile: {
+      services: { "vault-cortex": { cap_drop: unknown; security_opt: unknown } }
+    } = parseYaml(readRepoFile(composePath))
+    const { cap_drop, security_opt } = composeFile.services["vault-cortex"]
+
+    expect({ cap_drop, security_opt }).toEqual({
+      cap_drop: ["ALL"],
+      security_opt: ["no-new-privileges:true"],
+    })
+  })
+
+  it("the development compose file takes its token from the environment, never a written one", () => {
+    expect(readComposeService("docker-compose.local.yml").environment.MCP_AUTH_TOKEN).toBe(
+      "${MCP_AUTH_TOKEN:?Set MCP_AUTH_TOKEN, e.g. export MCP_AUTH_TOKEN=$(openssl rand -hex 32)}",
+    )
+  })
+})
+
 describe("container log rotation in the compose files", () => {
   it.each([
     { composePath: "deploy/local/docker-compose.yml" },

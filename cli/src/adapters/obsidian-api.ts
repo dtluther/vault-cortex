@@ -7,8 +7,30 @@
  * Upgrading obsidian-headless).
  */
 
-// The env override lets the PTY tests point the CLI at a local stub server.
-const OBSIDIAN_API_ORIGIN = process.env.OBSIDIAN_API_URL ?? "https://api.obsidian.md"
+const OBSIDIAN_API_ORIGIN = "https://api.obsidian.md"
+/** The hosts OBSIDIAN_API_URL may name: this computer, by its loopback names. */
+const LOOPBACK_HOSTNAMES: ReadonlySet<string> = new Set(["127.0.0.1", "localhost", "[::1]"])
+
+/**
+ * The origin the requests go to. OBSIDIAN_API_URL lets the PTY tests point
+ * the CLI at a stub server on this computer. Any other address is refused,
+ * because the requests carry the account's email, password and 2FA code, and
+ * a variable left in the shell would send them there.
+ */
+const readObsidianApiOrigin = (): string => {
+  const originOverride = process.env.OBSIDIAN_API_URL
+
+  if (!originOverride) return OBSIDIAN_API_ORIGIN
+
+  const overrideUrl = URL.parse(originOverride)
+
+  if (!overrideUrl || !LOOPBACK_HOSTNAMES.has(overrideUrl.hostname)) {
+    throw new Error(
+      "OBSIDIAN_API_URL is a test setting that accepts only an address on this computer. Unset it to sign in to Obsidian.",
+    )
+  }
+  return overrideUrl.origin
+}
 // Long enough for a slow connection, short enough that an unreachable API
 // fails while the user still waits at the prompt.
 const REQUEST_TIMEOUT_MS = 30_000
@@ -122,7 +144,7 @@ const postJson = async (
   params: { path: string; body: Record<string, unknown>; headers?: Record<string, string> },
   fetchFn: typeof fetch,
 ): Promise<Record<string, unknown>> => {
-  const response = await fetchFn(new URL(params.path, OBSIDIAN_API_ORIGIN).href, {
+  const response = await fetchFn(new URL(params.path, readObsidianApiOrigin()).href, {
     method: "POST",
     headers: { "Content-Type": "application/json", ...params.headers },
     body: JSON.stringify(params.body),

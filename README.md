@@ -479,8 +479,9 @@ Built a deployment for another platform? Open a PR to add it here.
 ## Development
 
 ```bash
-# Run locally with hot reload
-mkdir -p .data && PUBLIC_URL=http://localhost:8000 MCP_AUTH_TOKEN=local-dev-token VAULT_PATH=~/Vault INDEX_DB_PATH=.data/index.db npm run dev:mcp
+# Run locally with hot reload, with a token of your own (printed once)
+export MCP_AUTH_TOKEN="$(openssl rand -hex 32)" && echo "$MCP_AUTH_TOKEN"
+mkdir -p .data && PUBLIC_URL=http://localhost:8000 VAULT_PATH=~/Vault INDEX_DB_PATH=.data/index.db npm run dev:mcp
 
 # Tests
 npm test
@@ -500,7 +501,7 @@ for the security-relevant coverage.
 ```bash
 # Start server (terminal 1), then:
 npx @modelcontextprotocol/inspector
-# Enter http://localhost:8000/mcp as URL, local-dev-token as Bearer token
+# Enter http://localhost:8000/mcp as URL, the printed token as Bearer token
 ```
 
 See [CONTRIBUTING.md](./CONTRIBUTING.md) for the full development setup.

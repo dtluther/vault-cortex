@@ -90,6 +90,7 @@ docker run -d --name vault-cortex \
   --mount "type=bind,source=/absolute/path/to/YourVault,target=/vault" \
   -v vault-cortex_mcp_data:/data \
   -p 127.0.0.1:8000:8000 \
+  --cap-drop ALL --security-opt no-new-privileges:true \
   --restart unless-stopped \
   --health-cmd "node -e \"fetch('http://127.0.0.1:8000/healthz').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))\"" \
   --health-interval 15s --health-timeout 5s --health-retries 3 \
@@ -227,7 +228,9 @@ and claude.ai web still need the [remote quickstart](../remote/).
 4. Connect the other computer to `http://192.168.1.20:8000/mcp`, using your
    own address, and send `Authorization: Bearer <your MCP_AUTH_TOKEN>` as a
    header. MCP clients refuse to sign in with OAuth over plain `http` to
-   another computer.
+   another computer. The token crosses your network unencrypted, and anyone
+   who captures it can read and change the vault until you replace it, so use
+   this only on a network you trust.
    - For Claude Code:
 
      ```bash

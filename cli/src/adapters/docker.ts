@@ -330,6 +330,12 @@ export const buildDockerRunArgs = (params: DockerRunParams): string[] => {
     // --mount, unlike -v, refuses a missing source instead of creating it
     // empty, at docker run and at every restart after a reboot.
     args.push("--mount", buildVaultMountSpec(params.vaultPath))
+    // The local image runs as a non-root user and needs no Linux capability,
+    // so the container gets none and its processes can never gain one. The
+    // remote image keeps Docker's defaults: its init chain starts as root to
+    // set the PUID and PGID.
+    args.push("--cap-drop", "ALL")
+    args.push("--security-opt", "no-new-privileges:true")
   } else {
     // The init chain names the Sync device after the hostname when the .env
     // sets no DEVICE_NAME; a fixed name keeps it from being a container ID.

@@ -1,7 +1,8 @@
 # Local development — run vault-cortex against ~/Vault without Lightsail.
 # obsidian-sync is not needed locally (your Mac already has the vault).
 #
-# Usage:
+# Usage, with a token of your own (the server has no default one):
+#   export MCP_AUTH_TOKEN="$(openssl rand -hex 32)"
 #   docker compose -f docker-compose.local.yml up --build
 #   npm run dev:docker  (same thing)
 
@@ -15,13 +16,20 @@ services:
       context: .
       target: local
     container_name: vault-cortex-local
+    # The server runs as a non-root user and needs no Linux capability, so the
+    # container gets none and its processes can never gain one.
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
     environment:
       NODE_ENV: development
       PORT: "8000"
       HOST: "0.0.0.0"
       VAULT_PATH: /vault
       INDEX_DB_PATH: /data/index.db
-      MCP_AUTH_TOKEN: local-dev-token
+      # Required from your shell or a .env file beside this file. A token written
+      # here would be public in the repository, and whoever holds the token
+      # can read the vault.
+      MCP_AUTH_TOKEN: "${MCP_AUTH_TOKEN:?Set MCP_AUTH_TOKEN, e.g. export MCP_AUTH_TOKEN=$(openssl rand -hex 32)}"
       PUBLIC_URL: http://localhost:8000
       # Client-IP trust for rate limiting (see .env.example): the defaults
       # are safe with nothing in front of the server; set TRUST_PROXY_HOPS=1
@@ -89,8 +97,7 @@ services:
       - ~/Vault:/vault:ro
       - mcp_local_data:/data
     ports:
-      # Published on this machine only: the token above is public in this
-      # repository, and anyone who has it can read your ~/Vault.
+      # Published on this machine only.
       - "127.0.0.1:8000:8000"
 
 volumes:

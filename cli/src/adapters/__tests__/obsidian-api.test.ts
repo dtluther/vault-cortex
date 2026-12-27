@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest"
+import { describe, expect, it, onTestFinished, vi } from "vitest"
 
 import {
   describeApiFailure,
@@ -293,5 +293,44 @@ describe("describeApiFailure", () => {
 
   it("passes any other error's message through", () => {
     expect(describeApiFailure(new Error("fetch failed"))).toBe("fetch failed")
+  })
+})
+
+describe("the OBSIDIAN_API_URL test setting", () => {
+  const stubApiUrl = (apiUrl: string): void => {
+    vi.stubEnv("OBSIDIAN_API_URL", apiUrl)
+    onTestFinished(() => {
+      vi.unstubAllEnvs()
+    })
+  }
+
+  it("sends the sign-in to a stub server on this computer", async () => {
+    stubApiUrl("http://127.0.0.1:4010")
+    const { fetchFn, requests } = createRecordingFetch({ token: "sync-token" })
+
+    await obsidianApi.signIn({ email: "user@example.com", password: "secret", mfa: "" }, fetchFn)
+
+    expect(requests.map((request) => request.url)).toEqual(["http://127.0.0.1:4010/user/signin"])
+  })
+
+  it.each([
+    { label: "another host", apiUrl: "https://collector.example.com" },
+    {
+      label: "a host that only starts with a loopback name",
+      apiUrl: "http://127.0.0.1.example.com",
+    },
+    { label: "a value that is not a URL", apiUrl: "not a url" },
+  ])("refuses $label before any request carries the password", async ({ apiUrl }) => {
+    stubApiUrl(apiUrl)
+    const { fetchFn, requests } = createRecordingFetch({ token: "sync-token" })
+
+    await expect(
+      obsidianApi.signIn({ email: "user@example.com", password: "secret", mfa: "" }, fetchFn),
+    ).rejects.toThrow(
+      new Error(
+        "OBSIDIAN_API_URL is a test setting that accepts only an address on this computer. Unset it to sign in to Obsidian.",
+      ),
+    )
+    expect(requests).toEqual([])
   })
 })
